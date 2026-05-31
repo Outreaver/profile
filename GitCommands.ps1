@@ -108,22 +108,26 @@ function GRemoveOldBranches {
     # Fetch latest remote info without pulling
     Write-Host "Fetching latest remote info..." -ForegroundColor Cyan
     git fetch $RemoteName --prune
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "Failed to fetch from '$RemoteName'. Aborting to avoid false positives." -ForegroundColor Red
+        return
+    }
 
     # Get all local branches with their last commit date
     Write-Host "Checking local branches..." -ForegroundColor Cyan
     $branchesToDelete = @()
 
-    # Get all local branches except the current one
-    $branches = git branch --format='%(refname:short)' | Where-Object { $_ -ne "" }
+    $currentBranch = git rev-parse --abbrev-ref HEAD
+    $branches = git branch --format='%(refname:short)' | Where-Object { $_ -ne "" -and $_ -ne $currentBranch }
 
     foreach ($branch in $branches) {
-        # Get the last commit date for this branch
-        $lastCommitDate = git log -1 --format=%ai "$branch" | ForEach-Object { [DateTime]$_ }
-        
+        # Use committer date (%ci) so rebased/amended branches reflect when the tip last changed
+        $lastCommitDate = git log -1 --format=%ci "$branch" | ForEach-Object { [DateTime]$_ }
+
         # Check if branch exists on remote (exit code 0 if exists, 1 if not)
         git show-ref --quiet refs/remotes/$RemoteName/$branch
         $existsOnRemote = $LASTEXITCODE -eq 0
-        
+
         # Delete if older than cutoff AND does not exist on remote
         if ($lastCommitDate -lt $cutoffDate -and -not $existsOnRemote) {
             Write-Host "Branch '$branch' last commit: $lastCommitDate (older than $DaysOld days, not on $RemoteName)" -ForegroundColor Yellow
@@ -155,7 +159,7 @@ function GRemoveOldBranches {
     Write-Host "Deleting branches..." -ForegroundColor Cyan
     $deletedCount = 0
     foreach ($branch in $branchesToDelete) {
-        git branch -D $branch
+        git branch -d $branch
         if ($LASTEXITCODE -eq 0) {
             Write-Host "✓ Deleted: $branch" -ForegroundColor Green
             $deletedCount++
