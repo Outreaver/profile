@@ -32,6 +32,7 @@ $imports = @(
     Import-File "private.ps1"
     Import-File "DockerCommands.ps1"
     Import-File "K8sCommands.ps1"
+    Import-File "FileCommands.ps1"
     Import-File "choco.ps1"
 )
 
@@ -51,12 +52,13 @@ function ShowHelp {
 
     $allContexts = @()
 
-    $gitContext = [ContextCommands]::new('Git', (GitCommands))
+    $gitContext    = [ContextCommands]::new('Git', (GitCommands))
     $dockerContext = [ContextCommands]::new('Docker', (DockerCommands))
-    $k8sContext = [ContextCommands]::new('Kubernetes', (K8sCommands))
+    $k8sContext    = [ContextCommands]::new('Kubernetes', (K8sCommands))
+    $fileContext   = [ContextCommands]::new('File', (FileCommands))
 
     if (-not $context) {
-        $allContexts = @($gitContext, $dockerContext, $k8sContext)
+        $allContexts = @($gitContext, $dockerContext, $k8sContext, $fileContext)
     }
 
     if ($context -in @('git', 'g')) {
@@ -69,6 +71,10 @@ function ShowHelp {
 
     if ($context -in @('kubernetes', 'k8s', 'k')) {
         $allContexts = @($k8sContext)
+    }
+
+    if ($context -in @('file', 'f')) {
+        $allContexts = @($fileContext)
     }
 
     if ($allContexts) {
