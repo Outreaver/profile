@@ -94,6 +94,19 @@ function GLogOne {
     git log --graph $format --abbrev-commit
 }
 
+function GFC {
+    param (
+        [Parameter(Mandatory = $false, Position = 0)]
+        [string]$Branch
+    )
+
+    if (-not $Branch) {
+        $Branch = (git symbolic-ref refs/remotes/origin/HEAD --short) -replace '^origin/', ''
+    }
+
+    git fetch && git checkout $Branch && git pull
+}
+
 function GRemoveOldBranches {
     # Remove local git branches older than 3 days that don't exist on origin
     param(
@@ -185,6 +198,7 @@ function GitCommands {
         [Command]::new('GReset', 'Cleanses working directory', @()),
         [Command]::new('GAddTag', 'Adds tag to commit', @( [CommandParameter]::new('TagName', $true), [CommandParameter]::new('Message', $true))),
         [Command]::new('GLogOne', 'Prints nicely git log with one liners', @( [CommandParameter]::new('Size', $false) )),
+        [Command]::new('GFC', 'Fetches, checks out branch (default remote HEAD if omitted), and pulls', @( [CommandParameter]::new('Branch', $false) )),
         [Command]::new('GRemoveOldBranches', 'Removes local branches older than N days that dont exist on remote', @( [CommandParameter]::new('DaysOld', $false), [CommandParameter]::new('RemoteName', $false), [CommandParameter]::new('WhatIf', $false) ))
     )
 
