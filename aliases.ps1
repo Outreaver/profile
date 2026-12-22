@@ -3,3 +3,5 @@ Set-Alias k kubectl
 Set-Alias d docker
 Set-Alias g git
 Set-Alias vscode code
+Set-Alias cursor "C:\Users\bartosz.hejduk_stxne\AppData\Local\Programs\cursor\Cursor.exe"
+Set-Alias cv CompressVideo

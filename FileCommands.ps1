@@ -61,11 +61,32 @@ function CreateHardLinks {
     Write-Host "Done. Created: $success | Skipped: $skipped | Failed: $failed"
 }
 
+function CompressVideo {
+    param (
+        [Parameter(Mandatory = $true, Position = 0)]
+        [ValidateNotNullOrEmpty()]
+        [string]$Path
+    )
+
+    if (!(Test-Path -LiteralPath $Path -PathType Leaf)) {
+        Write-Error "Video file does not exist: $Path"
+        return
+    }
+
+    $video  = Get-Item -LiteralPath $Path
+    $output = Join-Path $video.DirectoryName "$($video.BaseName)-out.mp4"
+
+    ffmpeg -i $video.FullName -c:v libx264 -b:v 800k -c:a aac -b:a 96k $output
+}
+
 function FileCommands {
     $commands = @(
         [Command]::new('CreateHardLinks', 'Creates hard links for all files in a folder tree (same volume only)', @(
             [CommandParameter]::new('Source', $true),
             [CommandParameter]::new('Dest', $true)
+        ))
+        [Command]::new('CompressVideo', 'Compresses a video with ffmpeg (H.264 800k, AAC 96k) into <name>-out.mp4 (alias: cv)', @(
+            [CommandParameter]::new('Path', $true)
         ))
     )
 
